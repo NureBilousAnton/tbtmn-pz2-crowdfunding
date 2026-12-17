@@ -1,0 +1,8 @@
+/out
+/cache
+/broadcast/*/31337
+/lcov.info
+.env
+/web/deployments/31337.json
+*.recovery.lock
+/broadcast/**/run-[0-9]*.json
