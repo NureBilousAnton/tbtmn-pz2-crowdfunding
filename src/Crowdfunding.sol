@@ -128,6 +128,8 @@ contract Crowdfunding is AccessControl, Pausable, ICrowdfunding {
         Campaign storage campaign = _campaigns[id];
 
         if (campaign.paidOut) return State.PaidOut;
+        // A validator can shift the timestamp by seconds, which is negligible against minute-long campaigns
+        // slither-disable-next-line timestamp
         if (block.timestamp < campaign.deadline) return State.Active;
         return campaign.raised >= campaign.goal ? State.Successful : State.Failed;
     }
@@ -161,6 +163,8 @@ contract Crowdfunding is AccessControl, Pausable, ICrowdfunding {
     }
 
     function _send(address to, uint256 amount) internal {
+        // The recipient is the caller entitled to `amount`, and its claim is cleared before this call
+        // slither-disable-next-line arbitrary-send-eth,low-level-calls
         (bool ok,) = to.call{value: amount}("");
         if (!ok) revert TransferFailed(to, amount);
     }
