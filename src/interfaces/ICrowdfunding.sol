@@ -12,10 +12,10 @@ interface ICrowdfunding {
 
     struct Campaign {
         address creator;
-        uint256 goal;
-        uint256 raised;
-        uint256 deadline;
+        uint40 deadline;
         bool paidOut;
+        uint128 goal;
+        uint128 raised;
         string title;
     }
 
@@ -51,7 +51,7 @@ interface ICrowdfunding {
     /// @notice Starts a campaign that collects `goal` wei within `duration` seconds
     /// @dev Only approved creators of the registry; paused calls revert
     /// @return id The new campaign id
-    function createCampaign(string calldata title, uint256 goal, uint256 duration) external returns (uint256 id);
+    function createCampaign(string calldata title, uint128 goal, uint256 duration) external returns (uint256 id);
 
     /// @notice Contributes the sent ETH to campaign `id` before its deadline
     /// @dev Paused calls revert

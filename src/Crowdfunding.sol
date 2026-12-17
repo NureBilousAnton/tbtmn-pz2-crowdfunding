@@ -3,6 +3,7 @@ pragma solidity ^0.8.24;
 
 import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
 import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
+import {SafeCast} from "@openzeppelin/contracts/utils/math/SafeCast.sol";
 import {ICreatorRegistry} from "./interfaces/ICreatorRegistry.sol";
 import {ICrowdfunding} from "./interfaces/ICrowdfunding.sol";
 import {IRewardToken} from "./interfaces/IRewardToken.sol";
@@ -50,7 +51,7 @@ contract Crowdfunding is AccessControl, Pausable, ICrowdfunding {
     }
 
     /// @inheritdoc ICrowdfunding
-    function createCampaign(string calldata title, uint256 goal, uint256 duration)
+    function createCampaign(string calldata title, uint128 goal, uint256 duration)
         external
         whenNotPaused
         returns (uint256 id)
@@ -61,9 +62,10 @@ contract Crowdfunding is AccessControl, Pausable, ICrowdfunding {
         if (duration < MIN_DURATION || duration > MAX_DURATION) revert InvalidDuration(duration);
 
         id = campaignCount++;
-        uint256 deadline = block.timestamp + duration;
+        // The duration is capped, and uint40 seconds last until the year 36812
+        uint40 deadline = uint40(block.timestamp + duration);
         _campaigns[id] =
-            Campaign({creator: msg.sender, goal: goal, raised: 0, deadline: deadline, paidOut: false, title: title});
+            Campaign({creator: msg.sender, deadline: deadline, paidOut: false, goal: goal, raised: 0, title: title});
 
         emit CampaignCreated(id, msg.sender, title, goal, deadline);
     }
@@ -74,7 +76,7 @@ contract Crowdfunding is AccessControl, Pausable, ICrowdfunding {
         _requireState(id, State.Active);
 
         Campaign storage campaign = _campaigns[id];
-        uint256 raised = campaign.raised + msg.value;
+        uint128 raised = SafeCast.toUint128(campaign.raised + msg.value);
         campaign.raised = raised;
         _contributions[id][msg.sender] += msg.value;
 
