@@ -16,8 +16,8 @@ contract Crowdfunding is AccessControl, Pausable, ICrowdfunding {
     uint256 public constant MIN_DURATION = 1 minutes;
     uint256 public constant MAX_DURATION = 90 days;
 
-    ICreatorRegistry public registry;
-    IRewardToken public rewardToken;
+    ICreatorRegistry public immutable registry;
+    IRewardToken public immutable rewardToken;
 
     /// @notice Reward token units minted per wei contributed
     uint256 public immutable rewardRate;
