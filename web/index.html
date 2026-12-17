@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Краудфандинг</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>Краудфандинг</h1>
+      <button id="connect">Підключити гаманець</button>
+    </header>
+
+    <section id="account" hidden>
+      <div>Акаунт: <b id="address"></b></div>
+      <div>Мережа: <span id="network"></span></div>
+      <div>Ролі: <span id="roles"></span></div>
+      <div>Баланс: <span id="eth"></span> ETH, <span id="crwd"></span> CRWD</div>
+      <div id="paused" class="warning" hidden>Платформу призупинено: створення кампаній, внески та виплати авторам недоступні</div>
+    </section>
+
+    <section id="wrong-network" class="warning" hidden>
+      <p id="wrong-network-text"></p>
+      <button id="switch">Перемкнутися на Sepolia</button>
+    </section>
+
+    <section id="status" hidden></section>
+
+    <section id="moderation" class="panel" hidden>
+      <h2>Модерація авторів</h2>
+      <input id="creator-address" placeholder="Адреса автора 0x..." size="42" />
+      <input id="creator-name" placeholder="Ім'я" size="14" />
+      <button id="approve">Схвалити</button>
+      <button id="revoke">Відкликати</button>
+    </section>
+
+    <section id="admin" class="panel" hidden>
+      <h2>Адміністрування</h2>
+      <button id="pause">Призупинити платформу</button>
+      <button id="unpause">Відновити роботу</button>
+    </section>
+
+    <section id="create" class="panel" hidden>
+      <h2>Нова кампанія</h2>
+      <input id="title" placeholder="Назва" size="30" />
+      <input id="goal" placeholder="Ціль, ETH" size="10" />
+      <input id="duration" placeholder="Тривалість, хв" size="12" />
+      <button id="create-button">Створити</button>
+    </section>
+
+    <section id="campaigns" class="panel" hidden>
+      <h2>Кампанії <span id="campaigns-range"></span></h2>
+      <div id="campaign-list"></div>
+      <button id="prev">Попередні</button>
+      <button id="next">Наступні</button>
+    </section>
+
+    <section id="events" class="panel" hidden>
+      <h2>Події контрактів</h2>
+      <ol id="event-list"></ol>
+    </section>
+  </body>
+</html>
