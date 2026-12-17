@@ -371,4 +371,35 @@ contract CrowdfundingTest is Base {
         assertEq(crowdfunding.getCampaigns(4, 2).length, 1);
         assertEq(crowdfunding.getCampaigns(5, 2).length, 0);
     }
+
+    function testFuzz_RefundReturnsExactAmount(uint96 amount) public {
+        amount = uint96(bound(amount, 1, GOAL - 1));
+        uint256 id = _create();
+        _contribute(alice, id, amount);
+        vm.warp(_deadline(id));
+        uint256 before = alice.balance;
+
+        vm.prank(alice);
+        crowdfunding.refund(id);
+
+        assertEq(alice.balance, before + amount);
+        assertEq(address(crowdfunding).balance, 0);
+    }
+
+    function testFuzz_RewardIsProportional(uint96 a, uint96 b) public {
+        a = uint96(bound(a, 1, 50 ether));
+        b = uint96(bound(b, a >= GOAL ? 1 : GOAL - a, 50 ether));
+        uint256 id = _create();
+        _contribute(alice, id, a);
+        _contribute(bob, id, b);
+        vm.warp(_deadline(id));
+
+        vm.prank(alice);
+        crowdfunding.claimReward(id);
+        vm.prank(bob);
+        crowdfunding.claimReward(id);
+
+        assertEq(token.balanceOf(alice), uint256(a) * RATE);
+        assertEq(token.totalSupply(), (uint256(a) + b) * RATE);
+    }
 }
