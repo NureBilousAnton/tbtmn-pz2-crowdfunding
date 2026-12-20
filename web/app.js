@@ -337,3 +337,9 @@ $("create-button").onclick = () =>
     const duration = Math.round(Number($("duration").value) * 60);
     return contracts.crowdfunding.createCampaign($("title").value, goal, duration);
   });
+
+// eth_accounts never opens a wallet popup and is empty until the site has been allowed once
+window.ethereum
+  ?.request({ method: "eth_accounts" })
+  .then((accounts) => accounts.length > 0 && connect())
+  .catch(() => {});
