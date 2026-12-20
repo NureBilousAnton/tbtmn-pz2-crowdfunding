@@ -3,6 +3,7 @@ import { ethers } from "https://cdn.jsdelivr.net/npm/ethers@6.17.0/dist/ethers.m
 const SEPOLIA_HEX = "0xaa36a7";
 const PAGE_SIZE = 5;
 const EVENT_LIMIT = 8;
+const LOG_CHUNK = 1000;
 const STATES = ["активна", "успішна", "провалена", "виплачено"];
 const STATE_REASONS = ["ще триває", "успішна", "провалена", "вже виплачена"];
 
@@ -72,7 +73,7 @@ function explain(error) {
   return error.shortMessage ?? error.message;
 }
 
-async function send(label, action) {
+async function send(label, action, onConfirmed) {
   try {
     showStatus("pending", `${label}: підтвердіть транзакцію в гаманці...`);
     const tx = await action();
@@ -81,10 +82,9 @@ async function send(label, action) {
     const receipt = await tx.wait();
 
     showStatus("ok", `${label}: підтверджено в блоці ${receipt.blockNumber}`);
-    return true;
+    onConfirmed?.();
   } catch (error) {
     showStatus("error", `${label}: ${explain(error)}`);
-    return false;
   } finally {
     await refresh();
   }
@@ -131,9 +131,15 @@ async function connect() {
   $("address").textContent = account;
   for (const id of ["account", "campaigns", "events"]) $(id).hidden = false;
 
-  await loadHistory();
+  lastBlock = await provider.getBlockNumber();
   await refresh();
   provider.on("block", onBlock);
+
+  try {
+    await loadHistory(lastBlock);
+  } catch (error) {
+    showStatus("error", `Історія подій: ${explain(error)}`);
+  }
 }
 
 async function switchNetwork() {
@@ -144,9 +150,8 @@ async function switchNetwork() {
   }
 }
 
-function describe(event) {
-  const a = event.args;
-  switch (event.eventName ?? event.fragment?.name) {
+function describe({ name, args: a }) {
+  switch (name) {
     case "CampaignCreated":
       return `кампанію #${a.id} "${a.title}" створено, ціль ${eth(a.goal)} ETH`;
     case "Contributed":
@@ -170,21 +175,26 @@ function describe(event) {
   }
 }
 
+// Public RPC nodes limit the block range of eth_getLogs, so long spans are read in chunks
 async function collect(from, to) {
+  const addresses = [deployment.registry, deployment.crowdfunding];
   const found = [];
-  for (const contract of [contracts.registry, contracts.crowdfunding]) {
-    for (const event of await contract.queryFilter("*", from, to)) {
-      const text = describe(event);
-      if (text) found.push({ block: event.blockNumber, index: event.index, text });
+  for (let start = from; start <= to; start += LOG_CHUNK) {
+    const end = Math.min(start + LOG_CHUNK - 1, to);
+    for (const log of await provider.getLogs({ address: addresses, fromBlock: start, toBlock: end })) {
+      const contract = log.address.toLowerCase() === deployment.registry.toLowerCase() ? contracts.registry : contracts.crowdfunding;
+      const parsed = contract.interface.parseLog(log);
+      const text = parsed && describe(parsed);
+      if (text) found.push({ block: log.blockNumber, index: log.index, text });
     }
   }
   found.sort((a, b) => a.block - b.block || a.index - b.index);
   return found;
 }
 
-async function loadHistory() {
-  lastBlock = await provider.getBlockNumber();
-  events.push(...(await collect(deployment.startBlock, lastBlock)));
+async function loadHistory(to) {
+  const history = await collect(deployment.startBlock, to);
+  events.unshift(...history);
   renderEvents();
 }
 
@@ -286,13 +296,12 @@ function renderCampaign(id, campaign, state, contribution, now) {
   amount.oninput = () => typedAmounts.set(id, amount.value);
 
   const { crowdfunding } = contracts;
-  node.querySelector(".contribute").onclick = async () => {
-    const sent = await send(`Внесок у #${id}`, async () => {
-      const value = ethers.parseEther(amount.value.trim().replace(",", ".") || "0");
-      return crowdfunding.contribute(id, { value });
-    });
-    if (sent) typedAmounts.delete(id);
-  };
+  node.querySelector(".contribute").onclick = () =>
+    send(
+      `Внесок у #${id}`,
+      () => crowdfunding.contribute(id, { value: ethers.parseEther(amount.value.trim().replace(",", ".") || "0") }),
+      () => typedAmounts.delete(id),
+    );
   node.querySelector(".refund").onclick = () => send(`Повернення внеску з #${id}`, () => crowdfunding.refund(id));
   node.querySelector(".claim").onclick = () => send(`Винагорода за #${id}`, () => crowdfunding.claimReward(id));
 
